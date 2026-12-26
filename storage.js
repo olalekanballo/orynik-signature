@@ -18,7 +18,8 @@ window.BookingStore = (function () {
         && typeof booking.date === "string"
         && typeof booking.time === "string"
         && typeof booking.location === "string"
-        && (typeof booking.createdAt !== "number" || booking.createdAt >= cutoff);
+        && typeof booking.createdAt === "number"
+        && booking.createdAt >= cutoff;
     });
   }
 
@@ -36,6 +37,12 @@ window.BookingStore = (function () {
     try { localStorage.setItem(KEY, JSON.stringify(list)); return true; }
     catch (err) { return false; }
   }
+
+  // Remove expired entries even while the admin dashboard remains open.
+  window.setInterval(function () { read(); }, 60 * 60 * 1000);
+  window.addEventListener("storage", function (event) {
+    if (event.key === KEY) read();
+  });
 
   return {
     all: function () {
