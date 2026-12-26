@@ -5,22 +5,31 @@
 window.BookingStore = (function () {
   "use strict";
   var KEY = "orynik_bookings_v1";
+  var RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+  function prune(list) {
+    var cutoff = Date.now() - RETENTION_MS;
+    return list.filter(function (booking) {
+      return booking && typeof booking === "object" && !Array.isArray(booking)
+        && typeof booking.id === "string"
+        && typeof booking.name === "string"
+        && typeof booking.phone === "string"
+        && typeof booking.service === "string"
+        && typeof booking.date === "string"
+        && typeof booking.time === "string"
+        && typeof booking.location === "string"
+        && (typeof booking.createdAt !== "number" || booking.createdAt >= cutoff);
+    });
+  }
 
   function read() {
     try {
       var raw = localStorage.getItem(KEY);
       var list = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(list)) return [];
-      return list.filter(function (booking) {
-        return booking && typeof booking === "object" && !Array.isArray(booking)
-          && typeof booking.id === "string"
-          && typeof booking.name === "string"
-          && typeof booking.phone === "string"
-          && typeof booking.service === "string"
-          && typeof booking.date === "string"
-          && typeof booking.time === "string"
-          && typeof booking.location === "string";
-      });
+      var active = prune(list);
+      if (active.length !== list.length) write(active);
+      return active;
     } catch (err) { return []; }
   }
   function write(list) {
